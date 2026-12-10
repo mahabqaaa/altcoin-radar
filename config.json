@@ -1,0 +1,28 @@
+{
+  "universe": {
+    "pages": 2,
+    "min_volume_usd": 15000000,
+    "min_market_cap_usd": 40000000,
+    "max_market_cap_usd": 6000000000,
+    "max_symbols": 80
+  },
+  "dex": {
+    "enabled": true,
+    "min_liquidity_usd": 75000,
+    "min_volume_h24": 400000,
+    "stop_pct": 18.0,
+    "boost_limit": 90
+  },
+  "risk": {
+    "account_usd": 1000.0,
+    "risk_pct": 1.0,
+    "atr_mult": 1.6,
+    "max_stop_pct": 12.0
+  },
+  "notify": {
+    "cooldown_hours": 12,
+    "max_per_run": 6,
+    "score_step": 8,
+    "min_tier": "B"
+  }
+}
