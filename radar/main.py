@@ -15,7 +15,7 @@ import logging
 import sys
 
 from . import cex_scan, config, dex_scan, notify, state
-from .sources import coingecko, dexscreener, hyperliquid, kraken
+from .sources import coingecko, dexscreener, hyperliquid, kraken, ourbit
 
 log = logging.getLogger("radar")
 
@@ -29,13 +29,13 @@ def _setup_logging(verbose: bool) -> None:
     logging.getLogger("urllib3").setLevel(logging.WARNING)
 
 
-def _universe(cfg: dict, exclude: set[str]) -> list[dict]:
+def _universe(cfg: dict, exclude: set[str], listed: set[str]) -> list[dict]:
     uni = cfg["universe"]
     rows = coingecko.markets(pages=int(uni["pages"]))
     keep = []
     for row in rows:
         symbol = row["symbol"]
-        if not symbol or symbol in exclude:
+        if not symbol or symbol in exclude or symbol not in listed:
             continue
         if row["volume_24h"] < uni["min_volume_usd"]:
             continue
@@ -59,10 +59,10 @@ def _candles(symbol: str, hl_context: dict) -> list | None:
     return None
 
 
-def scan_cex(cfg: dict) -> tuple[list[dict], int]:
+def scan_cex(cfg: dict, listed: set[str]) -> tuple[list[dict], int]:
     exclude = {s.upper() for s in cfg["universe"]["exclude_symbols"]}
     try:
-        universe = _universe(cfg, exclude)
+        universe = _universe(cfg, exclude, listed)
     except Exception as exc:
         log.error("universe build failed: %s", exc)
         return [], 0
@@ -99,14 +99,14 @@ def scan_cex(cfg: dict) -> tuple[list[dict], int]:
     return found, scanned
 
 
-def scan_dex(cfg: dict) -> list[dict]:
+def scan_dex(cfg: dict, listed: set[str]) -> list[dict]:
     if not cfg["dex"].get("enabled", True):
         return []
     tokens = dexscreener.boosted_tokens(limit=int(cfg["dex"].get("boost_limit", 90)))
     if not tokens:
         return []
     boosts = {t["address"]: t["boost_amount"] for t in tokens}
-    pairs = dexscreener.pairs_for(tokens)
+    pairs = [p for p in dexscreener.pairs_for(tokens) if p["symbol"] in listed]
     log.info("dex: %d boosted tokens -> %d usable pairs", len(tokens), len(pairs))
 
     found = []
@@ -134,8 +134,15 @@ def main(argv: list[str] | None = None) -> int:
     cfg = config.load(args.config)
     st = state.load(config.state_path())
 
-    found, scanned = scan_cex(cfg)
-    found += scan_dex(cfg)
+    try:
+        listed = ourbit.listed_bases()
+        log.info("ourbit: %d USDT perpetuals listed", len(listed))
+    except Exception as exc:
+        log.error("ourbit list unavailable, skipping this run: %s", exc)
+        return 0
+
+    found, scanned = scan_cex(cfg, listed)
+    found += scan_dex(cfg, listed)
 
     log.info("%d candidates from %d CEX symbols", len(found), scanned)
 
