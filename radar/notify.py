@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import os
 
 from . import http
@@ -19,7 +20,11 @@ def _money(value: float) -> str:
         return f"{value:,.0f}"
     if value >= 1:
         return f"{value:,.2f}"
-    return f"{value:.6f}".rstrip("0").rstrip(".")
+    if value <= 0:
+        return "0"
+    # Keep four significant figures so sub-cent prices do not collapse to one number.
+    decimals = 4 - math.floor(math.log10(value))
+    return f"{value:.{decimals}f}".rstrip("0").rstrip(".")
 
 
 def format_signal(sig: dict) -> str:

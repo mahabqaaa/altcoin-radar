@@ -127,13 +127,13 @@ def _judge_compression(f: dict) -> tuple[float, str]:
     pct = f["bbw_pct"]
     score = (1.0 - pct) * 100.0
     if pct <= 0.15:
-        why = f"Bollinger width {pct * 100:.0f}th pct - coiled tight"
+        why = f"Bollinger width percentile {pct * 100:.0f} - coiled tight"
     elif pct <= 0.35:
-        why = f"Bollinger width {pct * 100:.0f}th pct - contracting"
+        why = f"Bollinger width percentile {pct * 100:.0f} - contracting"
     elif pct >= 0.8:
-        why = f"Bollinger width {pct * 100:.0f}th pct - expanded, move already spent"
+        why = f"Bollinger width percentile {pct * 100:.0f} - expanded, move already spent"
     else:
-        why = f"Bollinger width {pct * 100:.0f}th pct - average"
+        why = f"Bollinger width percentile {pct * 100:.0f} - average"
     return score, why
 
 
@@ -192,7 +192,7 @@ def _judge_positioning(f: dict) -> tuple[float, str]:
     score = max(0.0, min(100.0, 50.0 + (0.5 - rank) * 80.0))
     apr = f.get("funding_apr") or 0.0
     if rank <= 0.2:
-        why = f"funding in the bottom {rank * 100:.0f}th pct of all perps ({apr:+.0f}% APR) - shorts are paying, squeeze fuel"
+        why = f"funding percentile {rank * 100:.0f} of all perps ({apr:+.0f}% APR) - shorts are paying, squeeze fuel"
     elif rank <= 0.45:
         why = f"funding below median ({apr:+.0f}% APR) - longs are not crowded"
     elif rank >= 0.85:

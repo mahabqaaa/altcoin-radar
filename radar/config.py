@@ -17,6 +17,7 @@ DEFAULTS: dict = {
             "BTC", "WBTC", "CBBTC", "ETH", "WETH", "STETH", "WSTETH", "RETH",
             "USDT", "USDC", "DAI", "FDUSD", "TUSD", "USDE", "USDS", "BUSD",
             "PYUSD", "USDD", "FRAX", "LUSD", "GHO", "WBETH", "SOLVBTC",
+            "EURC", "EURT", "XAUT", "PAXG",
         ],
     },
     "dex": {
