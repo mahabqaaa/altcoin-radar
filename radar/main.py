@@ -93,7 +93,7 @@ def scan_cex(cfg: dict) -> tuple[list[dict], int]:
         except Exception as exc:
             log.warning("%s analysis failed: %s", symbol, exc)
             continue
-        if signal and signal["tier"] in ("A", "B"):
+        if signal:
             found.append(signal)
 
     return found, scanned
@@ -118,7 +118,7 @@ def scan_dex(cfg: dict) -> list[dict]:
         except Exception as exc:
             log.debug("dex analysis failed for %s: %s", pair["symbol"], exc)
             continue
-        if signal and signal["tier"] in ("A", "B"):
+        if signal:
             found.append(signal)
     return found
 
@@ -140,13 +140,18 @@ def main(argv: list[str] | None = None) -> int:
     log.info("%d candidates from %d CEX symbols", len(found), scanned)
 
     if args.dry_run:
-        for signal in sorted(found, key=lambda s: s["score"], reverse=True)[:15]:
+        top = sorted(found, key=lambda s: s["score"], reverse=True)[:5]
+        print("top 5 scores this run:")
+        for signal in top:
+            print(f"{signal['score']:.1f}  [{signal['tier']}] {signal['symbol']}  {signal['market']}")
+        for signal in top:
             print("\n" + "─" * 48)
             print(notify.format_signal(signal).replace("<b>", "").replace("</b>", ""))
         if not found:
-            print("no candidates cleared the bar this run")
+            print("no candidates were scored this run")
         return 0
 
+    found = [s for s in found if s["tier"] in ("A", "B")]
     fresh = [s for s in found if state.should_alert(s, st, cfg)]
     fresh.sort(key=lambda s: s["score"], reverse=True)
     fresh = fresh[: int(cfg["notify"].get("max_per_run", 6))]
