@@ -107,7 +107,8 @@ python -m radar.main --dry-run -v
 python -m pytest -q
 ```
 
-`--dry-run` prints the top 15 candidates and ignores the alert cooldown.
+`--dry-run` prints the top 5 candidates with the per-axis breakdown, and ignores the
+alert cooldown.
 
 ## Tuning
 

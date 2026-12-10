@@ -311,6 +311,12 @@ def analyse(
         if tier == "A":
             tier = "B"
 
+    away = lv.get("distance_to_breakout_pct") or 0.0
+    if away > 25.0:
+        warnings.append(
+            f"breakout level is {away:.0f}% above spot - nothing to buy until price gets there"
+        )
+
     return {
         "symbol": symbol.upper(),
         "market": "CEX",

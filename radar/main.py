@@ -123,6 +123,19 @@ def scan_dex(cfg: dict, listed: set[str]) -> list[dict]:
     return found
 
 
+def _print_axis_breakdown(signal: dict) -> None:
+    """Show where the score was lost: a perfect axis is worth its weight x 100."""
+    weights = dex_scan.WEIGHTS if signal.get("kind") == "dex" else cex_scan.WEIGHTS
+    rows = []
+    for name, weight in weights.items():
+        score = signal["components"].get(name, 0.0)
+        rows.append((name, score, (100.0 - score) * weight))
+    rows.sort(key=lambda r: r[2], reverse=True)
+    print("axes, biggest loss first (score, points of 100 lost):")
+    for name, score, lost in rows:
+        print(f"  {name:<18} {score:5.1f}   -{lost:4.1f}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="radar")
     parser.add_argument("--config", default=None)
@@ -153,6 +166,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{signal['score']:.1f}  [{signal['tier']}] {signal['symbol']}  {signal['market']}")
         for signal in top:
             print("\n" + "─" * 48)
+            _print_axis_breakdown(signal)
             print(notify.format_signal(signal).replace("<b>", "").replace("</b>", ""))
         if not found:
             print("no candidates were scored this run")

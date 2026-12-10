@@ -46,15 +46,19 @@ def format_signal(sig: dict) -> str:
         for name in weak:
             lines.append(f"• {sig['reasons'][name]}")
 
+    entry_line = f"Entry {_money(lv['entry'])} ({lv['entry_kind']})"
+    if lv.get("breakout_level"):
+        entry_line += f" · breakout at {_money(lv['breakout_level'])}"
+        away = lv.get("distance_to_breakout_pct")
+        # Positive means the level is still above spot: say how far, so a level
+        # nobody can reach is not read as a price to buy today.
+        if away is not None and away > 0:
+            entry_line += f" ({away:.0f}% above spot)"
+
     lines += [
         "",
         "<b>Levels</b>",
-        f"Entry {_money(lv['entry'])} ({lv['entry_kind']})"
-        + (
-            f" · breakout at {_money(lv['breakout_level'])}"
-            if lv.get("breakout_level")
-            else ""
-        ),
+        entry_line,
         f"Stop {_money(lv['stop'])} (-{lv['stop_pct']:.1f}%)",
         "Targets "
         + " / ".join(
