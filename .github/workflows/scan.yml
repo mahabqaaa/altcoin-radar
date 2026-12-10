@@ -9,6 +9,10 @@ on:
         description: "Print signals instead of sending them"
         type: boolean
         default: false
+      test_telegram:
+        description: "Send one test message to Telegram and stop"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -42,7 +46,10 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
         run: |
-          python -m radar.main ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '--dry-run' || '' }}
+          ARGS=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+          if [ "${{ inputs.test_telegram }}" = "true" ]; then ARGS="$ARGS --test-telegram"; fi
+          python -m radar.main $ARGS
 
       - name: Persist alert state
         continue-on-error: true

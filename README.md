@@ -93,8 +93,11 @@ Nothing here is financial advice.
    - `TELEGRAM_BOT_TOKEN`
    - `TELEGRAM_CHAT_ID`
    - `COINGECKO_API_KEY` (optional, raises rate limits)
-5. **Enable Actions** and run the `radar` workflow once with `dry_run` checked to see
-   what it produces before it starts messaging you.
+5. **Enable Actions.** In the `radar` workflow, run once with `test_telegram` checked:
+   you get one message in Telegram, which proves delivery works. Then run with
+   `dry_run` checked to see what a scan produces before it starts messaging on its own.
+
+From then on it runs by itself every 20 minutes, and messages only what clears the bar.
 
 Without the Telegram secrets the scan still runs and prints to the log — useful for
 tuning, useless for alerting.

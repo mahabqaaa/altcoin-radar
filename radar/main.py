@@ -140,12 +140,24 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="radar")
     parser.add_argument("--config", default=None)
     parser.add_argument("--dry-run", action="store_true", help="print, do not send")
+    parser.add_argument(
+        "--test-telegram",
+        action="store_true",
+        help="send one test message and exit, so delivery is proven before the first signal",
+    )
     parser.add_argument("--verbose", "-v", action="store_true")
     args = parser.parse_args(argv)
     _setup_logging(args.verbose)
 
     cfg = config.load(args.config)
     st = state.load(config.state_path())
+
+    if args.test_telegram:
+        ok = notify.send(
+            "<b>Radar</b> — test message. The scanner is connected and will alert here."
+        )
+        log.info("test message %s", "delivered" if ok else "not delivered")
+        return 0 if ok else 1
 
     try:
         listed = ourbit.listed_bases()
