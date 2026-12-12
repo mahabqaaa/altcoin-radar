@@ -1,3 +1,44 @@
 {
-  "alerts": {}
+  "alerts": {
+    "CEX:ALGO": {
+      "price": 0.10042,
+      "score": 60.1,
+      "tier": "C",
+      "ts": 1797046997.8237514
+    },
+    "CEX:CAP": {
+      "price": 0.127158,
+      "score": 60.6,
+      "tier": "C",
+      "ts": 1797046997.6838822
+    },
+    "CEX:FIL": {
+      "price": 0.3961,
+      "score": 59.9,
+      "tier": "C",
+      "ts": 1797046997.9643207
+    },
+    "CEX:LTC": {
+      "price": 37.85,
+      "score": 64.6,
+      "tier": "C",
+      "ts": 1797046997.5430512
+    },
+    "CEX:PEPE": {
+      "price": 3.62e-06,
+      "score": 69.0,
+      "tier": "C",
+      "ts": 1797046997.3977487
+    },
+    "CEX:RUNE": {
+      "price": 0.4414,
+      "score": 59.3,
+      "tier": "C",
+      "ts": 1797046998.1032019
+    }
+  },
+  "last_run": {
+    "alerts": 6,
+    "scanned": 66
+  }
 }
