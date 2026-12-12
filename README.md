@@ -120,6 +120,9 @@ alert cooldown.
 - `universe.max_market_cap_usd` — lower it (e.g. 500M) for smaller, more explosive names.
 - `universe.min_volume_usd` — raise it to cut slippage risk.
 - `risk.account_usd` / `risk.risk_pct` — drives the position-size figures in every alert.
+- `notify.min_tier` — `C` (current) sends every coin scoring 55 or more, not only the
+  66+ trades; set `B` to go back to trades only.
+- `notify.max_per_run` — caps messages per run; with `C`, lower it to 2 or 3 if the feed is noisy.
 - `notify.cooldown_hours` — how long before the same coin can alert again.
 - `notify.score_step` — how much a score must improve to re-alert inside the cooldown.
 - `dex.enabled` — turn off the on-chain side if you only trade CEX.

@@ -43,7 +43,16 @@ def _universe(cfg: dict, exclude: set[str], listed: set[str]) -> list[dict]:
             continue
         keep.append(row)
     keep.sort(key=lambda r: r["volume_24h"], reverse=True)
-    return keep[: int(uni["max_symbols"])]
+    # Two CoinGecko ids can carry the same ticker (PEPE is listed twice), and
+    # scoring both would send the same alert twice, so keep the most liquid one.
+    seen: set[str] = set()
+    unique = []
+    for row in keep:
+        if row["symbol"] in seen:
+            continue
+        seen.add(row["symbol"])
+        unique.append(row)
+    return unique[: int(uni["max_symbols"])]
 
 
 def _candles(symbol: str, hl_context: dict) -> list | None:
@@ -123,6 +132,23 @@ def scan_dex(cfg: dict, listed: set[str]) -> list[dict]:
     return found
 
 
+TIER_RANK = {"C": 0, "B": 1, "A": 2}
+
+
+def _alertable(signal: dict, cfg: dict) -> bool:
+    """Tier cutoff from config, so "send everything above 55" is a config choice."""
+    wanted = str(cfg.get("notify", {}).get("min_tier", "B")).upper()
+    if wanted not in TIER_RANK:
+        wanted = "B"
+    if TIER_RANK.get(signal["tier"], 0) < TIER_RANK[wanted]:
+        return False
+    # Every scored coin is at least tier C, so a C alert also needs the watch
+    # score; otherwise "C" would mean "send all 67 coins, good or bad".
+    if signal["tier"] == "C":
+        return signal["score"] >= cex_scan.WATCH_SCORE
+    return True
+
+
 def _print_axis_breakdown(signal: dict) -> None:
     """Show where the score was lost: a perfect axis is worth its weight x 100."""
     weights = dex_scan.WEIGHTS if signal.get("kind") == "dex" else cex_scan.WEIGHTS
@@ -184,7 +210,7 @@ def main(argv: list[str] | None = None) -> int:
             print("no candidates were scored this run")
         return 0
 
-    found = [s for s in found if s["tier"] in ("A", "B")]
+    found = [s for s in found if _alertable(s, cfg)]
     fresh = [s for s in found if state.should_alert(s, st, cfg)]
     fresh.sort(key=lambda s: s["score"], reverse=True)
     fresh = fresh[: int(cfg["notify"].get("max_per_run", 6))]

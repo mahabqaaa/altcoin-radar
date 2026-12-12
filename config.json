@@ -23,6 +23,6 @@
     "cooldown_hours": 12,
     "max_per_run": 6,
     "score_step": 8,
-    "min_tier": "B"
+    "min_tier": "C"
   }
 }
