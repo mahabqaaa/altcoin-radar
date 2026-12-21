@@ -1,8 +1,8 @@
-"""CoinGecko free API: the market universe and BTC-relative performance.
+"""CoinGecko free API: the market universe the scanner filters down from.
 
-Two calls get us 500 coins with price, market cap, 24h and 7d returns. That is
-all the context the scanner needs to rank an alt against the rest of the market
-and against BTC, so the keyless rate limit is never a problem.
+Two calls get us 500 coins with price, market cap, 24h turnover and 24h change.
+That is all the scan needs to pick the universe and size its liquidity, so the
+keyless rate limit is never a problem.
 """
 
 from __future__ import annotations
@@ -61,24 +61,3 @@ def markets(pages: int = 2) -> list[dict]:
             except (TypeError, ValueError):
                 continue
     return rows
-
-
-def btc_returns() -> tuple[float, float]:
-    """(24h %, 7d %) for bitcoin, used as the relative-strength benchmark."""
-    try:
-        payload = http.get_json(
-            f"{BASE}/simple/price",
-            params={
-                "ids": "bitcoin",
-                "vs_currencies": "usd",
-                "include_24hr_change": "true",
-                "include_7d_change": "true",
-                **_key_params(),
-            },
-            timeout=20,
-        )
-        data = (payload or {}).get("bitcoin") or {}
-        return float(data.get("usd_24h_change") or 0.0), float(data.get("usd_7d_change") or 0.0)
-    except (http.HttpError, TypeError, ValueError) as exc:
-        log.warning("coingecko btc returns failed: %s", exc)
-        return 0.0, 0.0

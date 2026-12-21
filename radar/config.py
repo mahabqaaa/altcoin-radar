@@ -20,6 +20,18 @@ DEFAULTS: dict = {
             "EURC", "EURT", "XAUT", "PAXG",
         ],
     },
+    "sr": {
+        "max_distance_pct": 1.5,
+        "min_touches": 2,
+        "tolerance_pct": 0.5,
+        "confluence_pct": 1.0,
+        "pivot_left": 3,
+        "pivot_right": 3,
+        "lookback_1h": 240,
+        "lookback_4h": 120,
+        "stop_atr_mult": 0.75,
+        "max_stop_pct": 6.0,
+    },
     "dex": {
         "enabled": True,
         "min_liquidity_usd": 75_000,

@@ -27,10 +27,34 @@ def _money(value: float) -> str:
     return f"{value:.{decimals}f}".rstrip("0").rstrip(".")
 
 
+def _sr_levels(lv: dict) -> list[str]:
+    """Support/resistance plan: the level, the entry at it, the invalidation."""
+    below = lv["level_pct"] < 0
+    stop_sign = "-" if lv["side"] == "long" else "+"
+    return [
+        f"{lv['timeframe']} {lv['level_side']} {_money(lv['level'])}"
+        f" — {abs(lv['level_pct']):.1f}% {'below' if below else 'above'} spot,"
+        f" {lv['touches']} touches",
+        f"Entry {_money(lv['entry'])} ({lv['entry_kind']})",
+        f"Stop {_money(lv['stop'])} ({stop_sign}{lv['stop_pct']:.1f}%)",
+        "Targets "
+        + " / ".join(
+            f"{_money(t)} ({p:+.0f}%)" for t, p in zip(lv["targets"], lv["target_pcts"])
+        ),
+        f"Risk {lv['risk_usd']:.0f} USD → position {lv['size_usd']:.0f} USD",
+    ]
+
+
 def format_signal(sig: dict) -> str:
     lv = sig["levels"]
+    if sig.get("kind") == "sr":
+        title = (
+            f"<b>[{sig['tier']}] {sig['symbol']}</b> — at {sig['timeframe']} {sig['trigger']}"
+        )
+    else:
+        title = f"<b>[{sig['tier']}] {sig['symbol']}</b> — score {sig['score']:.0f}"
     lines = [
-        f"<b>[{sig['tier']}] {sig['symbol']}</b> — score {sig['score']:.0f}",
+        title,
         f"{sig['name']} · {sig['market']} · ${_money(sig['price'])}",
         "",
         "<b>Why</b>",
@@ -46,26 +70,29 @@ def format_signal(sig: dict) -> str:
         for name in weak:
             lines.append(f"• {sig['reasons'][name]}")
 
-    entry_line = f"Entry {_money(lv['entry'])} ({lv['entry_kind']})"
-    if lv.get("breakout_level"):
-        entry_line += f" · breakout at {_money(lv['breakout_level'])}"
-        away = lv.get("distance_to_breakout_pct")
-        # Positive means the level is still above spot: say how far, so a level
-        # nobody can reach is not read as a price to buy today.
-        if away is not None and away > 0:
-            entry_line += f" ({away:.0f}% above spot)"
+    if sig.get("kind") == "sr":
+        lines += ["", "<b>Levels</b>", *_sr_levels(lv)]
+    else:
+        entry_line = f"Entry {_money(lv['entry'])} ({lv['entry_kind']})"
+        if lv.get("breakout_level"):
+            entry_line += f" · breakout at {_money(lv['breakout_level'])}"
+            away = lv.get("distance_to_breakout_pct")
+            # Positive means the level is still above spot: say how far, so a level
+            # nobody can reach is not read as a price to buy today.
+            if away is not None and away > 0:
+                entry_line += f" ({away:.0f}% above spot)"
 
-    lines += [
-        "",
-        "<b>Levels</b>",
-        entry_line,
-        f"Stop {_money(lv['stop'])} (-{lv['stop_pct']:.1f}%)",
-        "Targets "
-        + " / ".join(
-            f"{_money(t)} (+{p:.0f}%)" for t, p in zip(lv["targets"], lv["target_pcts"])
-        ),
-        f"Risk {lv['risk_usd']:.0f} USD → position {lv['size_usd']:.0f} USD",
-    ]
+        lines += [
+            "",
+            "<b>Levels</b>",
+            entry_line,
+            f"Stop {_money(lv['stop'])} (-{lv['stop_pct']:.1f}%)",
+            "Targets "
+            + " / ".join(
+                f"{_money(t)} (+{p:.0f}%)" for t, p in zip(lv["targets"], lv["target_pcts"])
+            ),
+            f"Risk {lv['risk_usd']:.0f} USD → position {lv['size_usd']:.0f} USD",
+        ]
 
     lines += ["", "<b>Exit plan</b>"]
     for rule in level_mod.exit_rules(sig.get("kind", "cex")):

@@ -14,7 +14,7 @@ import argparse
 import logging
 import sys
 
-from . import cex_scan, config, dex_scan, notify, state
+from . import config, dex_scan, notify, sr_scan, state
 from .sources import coingecko, dexscreener, hyperliquid, kraken, ourbit
 
 log = logging.getLogger("radar")
@@ -76,16 +76,11 @@ def scan_cex(cfg: dict, listed: set[str]) -> tuple[list[dict], int]:
         log.error("universe build failed: %s", exc)
         return [], 0
 
-    btc_24h, btc_7d = coingecko.btc_returns()
-
     hl_context: dict = {}
-    hl_ranks: dict = {}
     try:
         hl_context = hyperliquid.market_context()
-        hl_ranks = hyperliquid.funding_ranks(hl_context)
-        log.info("positioning data for %d perps", len(hl_context))
     except Exception as exc:
-        log.warning("hyperliquid unavailable, positioning neutral: %s", exc)
+        log.warning("hyperliquid unavailable, no fallback candles: %s", exc)
 
     found: list[dict] = []
     scanned = 0
@@ -96,9 +91,7 @@ def scan_cex(cfg: dict, listed: set[str]) -> tuple[list[dict], int]:
             continue
         scanned += 1
         try:
-            signal = cex_scan.analyse(
-                symbol, candles, meta, btc_24h, btc_7d, hl_context, hl_ranks, cfg
-            )
+            signal = sr_scan.analyse(symbol, candles, meta, cfg)
         except Exception as exc:
             log.warning("%s analysis failed: %s", symbol, exc)
             continue
@@ -136,22 +129,14 @@ TIER_RANK = {"C": 0, "B": 1, "A": 2}
 
 
 def _alertable(signal: dict, cfg: dict) -> bool:
-    """Tier cutoff from config, so "send everything above 55" is a config choice."""
+    """Tier cutoff from config. Every signal that exists cleared its own filters."""
     wanted = str(cfg.get("notify", {}).get("min_tier", "B")).upper()
-    if wanted not in TIER_RANK:
-        wanted = "B"
-    if TIER_RANK.get(signal["tier"], 0) < TIER_RANK[wanted]:
-        return False
-    # Every scored coin is at least tier C, so a C alert also needs the watch
-    # score; otherwise "C" would mean "send all 67 coins, good or bad".
-    if signal["tier"] == "C":
-        return signal["score"] >= cex_scan.WATCH_SCORE
-    return True
+    return TIER_RANK.get(signal["tier"], 0) >= TIER_RANK.get(wanted, 1)
 
 
 def _print_axis_breakdown(signal: dict) -> None:
     """Show where the score was lost: a perfect axis is worth its weight x 100."""
-    weights = dex_scan.WEIGHTS if signal.get("kind") == "dex" else cex_scan.WEIGHTS
+    weights = sr_scan.WEIGHTS if signal.get("kind") == "sr" else dex_scan.WEIGHTS
     rows = []
     for name, weight in weights.items():
         score = signal["components"].get(name, 0.0)

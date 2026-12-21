@@ -1,13 +1,8 @@
-"""Hyperliquid public ``info`` endpoint: the best free smart-money feed.
+"""Hyperliquid public ``info`` endpoint: the perp list and a 1h candle fallback.
 
-One POST to ``metaAndAssetCtxs`` returns funding, open interest and 24h notional
-volume for every listed perp, which gives us three of the strongest-positioning
-signals available without a key:
-
-* funding rate, ranked *against every other perp* (low/negative = shorts pay,
-  i.e. fuel for a squeeze; high positive = longs are crowded, i.e. no fuel left)
-* open interest, and how it moved while price went nowhere (positions building)
-* premium to oracle (who is pressing: buyers lifting the mark, or sellers)
+Two things are used from it: which coins are listed as perps at all (from
+``metaAndAssetCtxs``), so the fallback only fires for coins it has, and
+``candleSnapshot`` for 1h candles when Kraken does not list the coin.
 """
 
 from __future__ import annotations
@@ -68,22 +63,6 @@ def market_context() -> dict[str, dict]:
             "mark": mark,
         }
     return out
-
-
-def funding_ranks(context: dict[str, dict]) -> dict[str, float]:
-    """coin -> percentile (0..1) of its funding rate across all listed perps.
-
-    0.0 means it is paying the least funding of every perp listed (shorts
-    crowded), 1.0 means the most (longs crowded).
-    """
-    rates = sorted(v["funding"] for v in context.values())
-    if not rates:
-        return {}
-    ranks: dict[str, float] = {}
-    for coin, data in context.items():
-        below = sum(1 for r in rates if r <= data["funding"])
-        ranks[coin] = below / len(rates)
-    return ranks
 
 
 def candles(coin: str, interval: str = "1h", bars: int = 720) -> list[tuple]:

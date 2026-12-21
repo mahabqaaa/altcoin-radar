@@ -6,6 +6,14 @@
     "max_market_cap_usd": 6000000000,
     "max_symbols": 80
   },
+  "sr": {
+    "max_distance_pct": 1.5,
+    "min_touches": 2,
+    "tolerance_pct": 0.5,
+    "confluence_pct": 1.0,
+    "stop_atr_mult": 0.75,
+    "max_stop_pct": 6.0
+  },
   "dex": {
     "enabled": true,
     "min_liquidity_usd": 75000,
